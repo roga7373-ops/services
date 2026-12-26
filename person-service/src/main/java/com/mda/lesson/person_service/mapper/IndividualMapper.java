@@ -1,6 +1,7 @@
 package com.mda.lesson.person_service.mapper;
 
 import com.mda.lesson.person.dto.IndividualDto;
+import com.mda.lesson.person.dto.IndividualUpdateDto;
 import com.mda.lesson.person.dto.IndividualWriteDto;
 import com.mda.lesson.person_service.entity.Individual;
 import com.mda.lesson.person_service.util.DateTimeUtil;
@@ -33,6 +34,7 @@ public abstract class IndividualMapper {
     @Mapping(target = "created", expression = "java(dateTimeUtil.now())")
     @Mapping(target = "updated", expression = "java(dateTimeUtil.now())")
     @Mapping(target = "user", source = ".", qualifiedByName = "toUser")
+    @Mapping(target = "age", source = "age")
     @Mapping(target = "id", ignore = true)
     public abstract Individual to(IndividualWriteDto dto);
 
@@ -40,6 +42,7 @@ public abstract class IndividualMapper {
     @Mapping(target = "lastName", source = "user.lastName")
     @Mapping(target = "email", source = "user.email")
     @Mapping(target = "address", source = "user.address", qualifiedByName = "fromAddress")
+    @Mapping(target = "age", source = "age")
     public abstract IndividualDto from(Individual individual);
 
     public List<IndividualDto> from(List<Individual> individuals) {
@@ -54,10 +57,11 @@ public abstract class IndividualMapper {
     @Mapping(target = "updated", expression = "java(dateTimeUtil.now())")
     @Mapping(target = "passportNumber", source = "passportNumber")
     @Mapping(target = "phoneNumber", source = "phoneNumber")
+    @Mapping(target = "age", source = "age")
     @Mapping(target = "user", expression = "java(userMapper.update(individual, dto))")
     public abstract void update(
             @MappingTarget
             Individual individual,
-            IndividualWriteDto dto
+            IndividualUpdateDto dto
     );
 }

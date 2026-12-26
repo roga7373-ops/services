@@ -7,7 +7,7 @@ import lombok.Setter;
 import org.hibernate.envers.Audited;
 import org.hibernate.envers.RelationTargetAuditMode;
 
-import javax.validation.constraints.Size;
+import jakarta.validation.constraints.Size;
 
 @Audited(targetAuditMode = RelationTargetAuditMode.NOT_AUDITED)
 @Getter

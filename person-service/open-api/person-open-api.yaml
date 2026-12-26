@@ -85,7 +85,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/IndividualWriteDto'
+              $ref: '#/components/schemas/IndividualUpdateDto'
       responses:
         '201':
           description: Successfully updated
@@ -164,19 +164,66 @@ components:
           minLength: 1
         address:
           $ref: '#/components/schemas/AddressWriteDto'
+        age:
+          type: integer
+          format: int32
+          minimum: 0
+          maximum: 150
+
+    IndividualUpdateDto:
+      type: object
+      required: [
+        email,
+        firstName,
+        lastName,
+        passport_number,
+        phone_number,
+      ]
+      properties:
+        firstName:
+          type: string
+          minLength: 1
+        lastName:
+          type: string
+          minLength: 1
+        email:
+          type: string
+          format: email
+        passport_number:
+          type: string
+          minLength: 1
+        phone_number:
+          type: string
+          minLength: 1
+        address:
+          $ref: '#/components/schemas/AddressWriteDto'
+        age:
+          type: integer
+          format: int32
+          minimum: 0
+          maximum: 150
 
     AddressWriteDto:
       type: object
-      required: [ ]
+      required: [
+        address,
+        zip_code,
+        city,
+        country_code,
+      ]
       properties:
         address:
           type: string
+          minLength: 1
         zip_code:
           type: string
+          minLength: 1
         city:
           type: string
+          minLength: 1
         country_code:
           type: string
+          minLength: 1
 
     IndividualDto:
       type: object
@@ -202,6 +249,11 @@ components:
           type: string
         address:
           $ref: '#/components/schemas/AddressDto'
+        age:
+          type: integer
+          format: int32
+          minimum: 0
+          maximum: 150
 
     AddressDto:
       type: object
