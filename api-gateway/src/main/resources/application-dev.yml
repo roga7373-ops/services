@@ -1,0 +1,136 @@
+server:
+  port: 8091
+
+application:
+  keycloak:
+    serverUrl: ${KEYCLOAK_URL:http://keycloak:8080}
+    realmUrl: ${application.keycloak.serverUrl}/realms/${application.keycloak.realm}
+    tokenUrl: ${application.keycloak.realmUrl}/protocol/openid-connect/token
+    realm: individual
+    clientId: individual
+    clientSecret: FaxzBgk7pkyattBrV8MlVCVg80jjZKo5
+    adminUsername: admin
+    adminPassword: admin
+    adminClientId: admin-cli
+  web-client:
+    defaults:
+      connect-timeout: ${WEB_CLIENT_CONNECT_TIMEOUT:5s}
+      response-timeout: ${WEB_CLIENT_RESPONSE_TIMEOUT:15s}
+      max-in-memory-size: ${WEB_CLIENT_MAX_IN_MEMORY_SIZE:2MB}
+    # Optional per-client overrides (omit a field to keep defaults.* for that field), e.g.:
+    keycloak:
+      connect-timeout: 20s
+      response-timeout: 20s
+    # person:
+    #   response-timeout: 15s
+
+spring:
+  output:
+    ansi:
+      enabled: always
+  main:
+    web-application-type: reactive
+  application:
+    name: api-gw-orchestrator
+  security:
+    oauth2:
+      client:
+        registration:
+          keycloak:
+            provider: keycloak
+            client-id: ${application.keycloak.clientId}
+            client-secret: ${application.keycloak.clientSecret}
+            client-name: individual
+            authorization-grant-type: authorization_code
+            scope: openid, profile, email
+      resourceserver:
+        jwt:
+          issuer-uri: ${application.keycloak.serverUrl}/realms/${application.keycloak.realm}
+
+auth:
+  name: ${AUTH_API_NAME:auth}
+  url: ${AUTH_API_URL:http://localhost:8093}
+
+users:
+  name: ${AUTH_API_NAME:kcUsers}
+  url: ${AUTH_API_NAME:http://localhost:8080}
+
+person:
+  name: ${PERSONS_API_NAME:person}
+  url: ${PERSONS_API_URL:http://localhost:8092}
+
+logging:
+  config: "classpath:logback-spring.xml"
+  action:
+    order: -100
+    enabled: true
+    mask:
+      rules:
+        - field: "email"
+          type: PARTIAL
+        - field: "Cookie"
+          type: FULL
+        - field: "password"
+          type: FULL
+        - field: "confirm_password"
+          type: FULL
+        - field: "access_token"
+          type: FULL
+        - field: "passport_number"
+          type: FULL
+        - field: "phone_number"
+          type: PARTIAL
+        - field: "address"
+          type: PARTIAL
+        - field: "city"
+          type: PARTIAL
+        - field: "country_code"
+          type: PARTIAL
+        - field: "firstName"
+          type: PARTIAL
+        - field: "lastName"
+          type: PARTIAL
+
+
+    dynamic-description: # соответствует полю dynamicDescription
+
+      rules:
+        - method: "POST"
+          pathPattern: "/v1/auth/registration"
+          description: "Запрос Авторизации || Регистрации пользователя"
+        - method: "POST"
+          pathPattern: "/v1/persons"
+          description: "Запрос к сервису создания Пользователя в системе"
+        - method: "POST"
+          pathPattern: "/v1/keycloak/users"
+          description: "Запрос в keycloak для выдачи токена"
+        - method: "DELETE"
+          pathPattern: "/v1/persons/compensate-registration/{id}"
+          description: "Запрос к сервису создания Пользователя в системе - для удаления в результате ошибки"
+
+
+
+
+
+
+exception:
+  handler:
+    enabled: true
+
+#otel:
+#  traces:
+#    exporter: none
+#  exporter:
+#    otlp:
+#      enabled: false
+
+otel:
+  exporter:
+    otlp:
+      endpoint:
+        ${OTLP_EXPORTER_ENDPOINT:http://localhost:4318}
+      protocol: http/protobuf
+  logs:
+    exporter: none
+  metrics:
+    exporter: none

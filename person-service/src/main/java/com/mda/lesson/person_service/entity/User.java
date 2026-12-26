@@ -1,0 +1,34 @@
+package com.mda.lesson.person_service.entity;
+
+
+import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.Setter;
+import org.hibernate.envers.Audited;
+import org.hibernate.envers.RelationTargetAuditMode;
+
+import javax.validation.constraints.Size;
+
+@Audited(targetAuditMode = RelationTargetAuditMode.NOT_AUDITED)
+@Getter
+@Setter
+@Entity
+@Table(name = "users", schema = "person")
+public class User extends BaseEntity {
+
+    @Size(max = 128)
+    @Column(name = "email", length = 128, nullable = false, unique = true)
+    private String email;
+
+    @Size(max = 128)
+    @Column(name = "first_name", length = 128, nullable = false)
+    private String firstName;
+
+    @Size(max = 128)
+    @Column(name = "last_name", length = 128, nullable = false)
+    private String lastName;
+
+    @OneToOne(fetch = FetchType.LAZY, cascade = {CascadeType.PERSIST, CascadeType.MERGE, CascadeType.REMOVE})
+    @JoinColumn(name = "address_id", nullable = false)
+    private Address address;
+}

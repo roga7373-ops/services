@@ -1,0 +1,30 @@
+FROM gradle:8.14.4-jdk21 AS build
+ARG NEXUS_URL=http://host.docker.internal:8081/repository/maven-snapshots
+ARG NEXUS_USERNAME=admin
+ARG NEXUS_PASSWORD=admin
+
+ENV NEXUS_URL=${NEXUS_URL}
+ENV NEXUS_USERNAME=${NEXUS_USERNAME}
+ENV NEXUS_PASSWORD=${NEXUS_PASSWORD}
+
+WORKDIR /home/gradle/project
+
+COPY build.gradle.kts .
+COPY settings.gradle.kts .
+COPY src ./src
+COPY open-api ./open-api
+
+RUN gradle --no-daemon clean build -x test --info
+RUN gradle publish --info
+
+FROM eclipse-temurin:21-jre
+
+RUN apt-get update && apt-get install -y curl && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+# Копируем строго один файл (он теперь всегда называется app.jar)
+COPY --from=build /home/gradle/project/build/libs/app.jar app.jar
+
+EXPOSE 8092
+CMD ["java", "-jar", "app.jar"]

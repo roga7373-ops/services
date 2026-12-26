@@ -1,0 +1,217 @@
+
+
+spring:
+  application:
+    name: person-service
+  datasource:
+    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/person
+    username: postgres
+    password: postgres
+    driver-class-name: org.postgresql.Driver
+
+  main:
+    web-application-type: servlet
+
+  flyway:
+    enabled: true
+    validate-on-migrate: true
+    baseline-on-migrate: true
+    locations:
+      - classpath:db/migration
+      - filesystem:./db/migration
+      - filesystem:db/migration
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    properties:
+      org.hibernate:
+        envers:
+          autoRegisterListener: true
+          audit_table_suffix: _history
+          default_schema: person_history
+          store_data_at_delete: true
+          revision_field_name: revision
+          revision_type_field_name: revision_type
+          revision_sequence_name: person_history.revinfo_seq
+        hibernate:
+          default_schema: person
+          show_sql: ${SHOW_SQL:true}
+          format_sql: ${FORMAT_SQL:true}
+          highlight_sql: ${HIGHLIGHT_SQL:true}
+          session.events.log.LOG_QUERIES_SLOWER_THAN_MS: ${SLOW_SQL+QUERY_INDICATOR_MS:1500}
+          hbm2ddl:
+            auto:
+              validate
+    database-platform: org.hibernate.dialect.PostgreSQLDialect
+
+internalTimeSeries:
+  name: internalTimeSeries
+
+timeSeries:
+  name: timeSeries
+
+integration:
+  json:
+    api-key: HYG6S77GT1ZEY2JK
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    prometheus:
+      access: read_only
+  metrics:
+    web:
+      server:
+        request:
+          ignore:
+            - /actuator/**
+    tags:
+      application: person-service
+      env: dev
+    enable:
+      jvm: true
+      system: true
+      process: true
+      http: true
+      executor: true
+      spring.security: true
+  tracing:
+    enabled: true
+    sampling:
+      probability: 0.1
+
+exception:
+  handler:
+    enabled: true
+
+otel:
+  exporter:
+    otlp:
+      endpoint: ${OTLP_EXPORTER_ENDPOINT:http://localhost:4318}
+      protocol: http/protobuf
+  logs:
+    exporter: none
+  metrics:
+    exporter: none
+
+security:
+  token:
+    enabled: true
+    publicPaths:
+      - /actuator/health
+      - /actuator/prometheus
+      - /v3/api-docs/**
+      - /swagger-ui/**
+      - /v2/hello
+
+    realms:
+      realm1:
+        issuer: ${ REALM_ONE_ISSUER:http://localhost:8080/realms/token-provider }
+        jwk-set-uri: ${ REALM_ONE_JWKS:http://localhost:8080/realms/token-provider/protocol/openid-connect/certs }
+        audience: account
+        client-id: service-a
+
+token:
+  provider:
+    urlTokenService: ${EXTERNAL_HOST:http://localhost:8093}
+    clients:
+      service-b:
+        clientId: service-b
+        clientSecret: service-b-secret
+
+logging:
+
+  level:
+    com.mda.lesson.request_logging: debug
+    org.flywaydb: DEBUG
+    org.hibernate.SQL: DEBUG
+    #org.hibernate.orm.jdbc.bind: TRACE
+    root: info
+
+  config: "classpath:logback.xml"
+  action:
+    order: -100
+    enabled: true
+    rulesJson: '[
+  {"field":"email","type":"PARTIAL"},
+  {"field":"password","type":"FULL"},
+  {"field":"access_token","type":"FULL"}, 
+  {"field":"authorization1","type":"FULL"}
+]'
+    mask:
+      rules:
+        - field: "email"
+          type: PARTIAL
+        - field: "Cookie"
+          type: FULL
+        - field: "password"
+          type: FULL
+        - field: "confirm_password"
+          type: FULL
+        - field: "access_token"
+          type: FULL
+        - field: "passport_number"
+          type: FULL
+        - field: "phone_number"
+          type: PARTIAL
+        - field: "address"
+          type: PARTIAL
+        - field: "city"
+          type: PARTIAL
+        - field: "country_code"
+          type: PARTIAL
+        - field: "firstName"
+          type: PARTIAL
+        - field: "lastName"
+          type: PARTIAL
+        - field: "Authorization1"
+          type: FULL
+
+    dynamic-description: # соответствует полю dynamicDescription
+
+      rules:
+        - method: "POST"
+          pathPattern: "/v1/persons"
+          description: "Создание информации о пользователе"
+        - method: "GET"
+          pathPattern: "/v1/persons"
+          description: "Получение информации о пользователе(ях)"
+        - method: "GET"
+          pathPattern: "/v1/persons/{id}"
+          description: "Получение информации о пользователе по id"
+        - method: "GET"
+          pathPattern: "/query"
+          description: "Получение инормации о time-series (внешний)"
+        - method: "GET"
+          pathPattern: "/v1/internal/query"
+          description: "Получение инормации о time-series (внутренний)"
+        - method: "PUT"
+          pathPattern: "/v1/persons/{id}"
+          description: "Обновление информации о пользователе"
+        - method: "GET"
+          pathPattern: "/v1/internal/query"
+          description: "Получение инормации о time-series (внутренний)"
+        - method: "DELETE"
+          pathPattern: "/v1/persons/compensate-registration/{id}"
+          description: "Запрос к сервису создания Пользователя в системе - для удаления в результате ошибки"
+        - method: "DELETE"
+          pathPattern: "/v1/persons/{id}"
+          description: "Запрос к сервису создания Пользователя в системе - для мягко удаления"
+
+
+feign:
+  client:
+    config:
+      timeSeries:
+        requestInterceptors:
+          - com.mda.lesson.time.config.ClientConfiguration
+#      token-provider-feign-client:
+#        requestInterceptors:
+#          - com.mda.lesson.interceptor.AuthFeignInterceptor
+
+server:
+  port: 8092
+
