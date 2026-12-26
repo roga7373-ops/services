@@ -34,6 +34,9 @@
    - Ошибки валидации запроса обрабатывает `GlobalExceptionHandler` (уже импортируется
      через `LocalExceptionHandler`): статус `400`, тело `ErrorResponseDto` с `fieldErrors`.
    - Отдельный обработчик валидации в `LocalExceptionHandler` не добавляется.
+   - В переопределяющих методах контроллера не дублируются ограничения параметров
+     сгенерированного `PersonApi` (например, `List<@Email String>` у `findAllByEmail`):
+     иначе Hibernate Validator падает с `HV000151` при method validation.
 
 5. **Тесты**
    - Валидация проверяется модульными standalone MockMvc-тестами реального контроллера

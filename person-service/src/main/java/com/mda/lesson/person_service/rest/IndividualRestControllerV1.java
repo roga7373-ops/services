@@ -9,7 +9,6 @@ import com.mda.lesson.person.dto.IndividualWriteDto;
 import com.mda.lesson.person.dto.IndividualWriteResponseDto;
 import com.mda.lesson.person_service.service.IndividualService;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.Email;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
@@ -41,7 +40,7 @@ public class IndividualRestControllerV1 implements PersonApi {
     }
 
     @Override
-    public ResponseEntity<IndividualPageDto> findAllByEmail(List<@Email String> email) {
+    public ResponseEntity<IndividualPageDto> findAllByEmail(List<String> email) {
         return ResponseEntity.ok(individualService.findByEmails(email));
     }
 
