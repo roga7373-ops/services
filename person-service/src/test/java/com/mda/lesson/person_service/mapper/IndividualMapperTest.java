@@ -62,7 +62,7 @@ class IndividualMapperTest {
 
         Individual individual = individualMapper.to(dto);
 
-        assertThat(individual.getAge()).isEqualTo(42);
+        assertThat(individual.getUser().getAge()).isEqualTo(42);
         assertThat(individual.getUser().getAddress().getCountry().getCode()).isEqualTo("RUS");
 
         IndividualDto response = individualMapper.from(individual);
@@ -85,12 +85,12 @@ class IndividualMapperTest {
         user.setFirstName("Old");
         user.setLastName("Name");
         user.setAddress(address);
+        user.setAge(10);
 
         Individual individual = new Individual();
         individual.setUser(user);
         individual.setPassportNumber("old-passport");
         individual.setPhoneNumber("old-phone");
-        individual.setAge(10);
 
         IndividualUpdateDto dto = new IndividualUpdateDto(
                 "Ivan",
@@ -102,7 +102,7 @@ class IndividualMapperTest {
 
         individualMapper.update(individual, dto);
 
-        assertThat(individual.getAge()).isEqualTo(25);
+        assertThat(user.getAge()).isEqualTo(25);
         assertThat(individual.getPassportNumber()).isEqualTo("4510 123456");
         assertThat(individual.getPhoneNumber()).isEqualTo("+79990001122");
         assertThat(user.getFirstName()).isEqualTo("Ivan");
@@ -128,12 +128,12 @@ class IndividualMapperTest {
         user.setFirstName("Old");
         user.setLastName("Name");
         user.setAddress(address);
+        user.setAge(10);
 
         Individual individual = new Individual();
         individual.setUser(user);
         individual.setPassportNumber("old-passport");
         individual.setPhoneNumber("old-phone");
-        individual.setAge(10);
 
         IndividualUpdateDto dto = new IndividualUpdateDto(
                 "Ivan",
@@ -144,7 +144,7 @@ class IndividualMapperTest {
 
         individualMapper.update(individual, dto);
 
-        assertThat(individual.getAge()).isEqualTo(10);
+        assertThat(user.getAge()).isEqualTo(10);
         assertThat(user.getAddress()).isSameAs(address);
     }
 
@@ -165,10 +165,10 @@ class IndividualMapperTest {
         user.setFirstName("Old");
         user.setLastName("Name");
         user.setAddress(address);
+        user.setAge(10);
 
         Individual individual = new Individual();
         individual.setUser(user);
-        individual.setAge(10);
 
         IndividualUpdateDto dto = new IndividualUpdateDto(
                 "Ivan",
@@ -181,7 +181,7 @@ class IndividualMapperTest {
 
         individualMapper.update(individual, dto);
 
-        assertThat(individual.getAge()).isEqualTo(26);
+        assertThat(user.getAge()).isEqualTo(26);
         assertThat(user.getAddress()).isSameAs(address);
         assertThat(address.getAddress()).isEqualTo("New address");
         assertThat(address.getZipCode()).isEqualTo("222222");

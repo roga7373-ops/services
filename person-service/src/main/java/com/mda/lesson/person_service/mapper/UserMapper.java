@@ -29,13 +29,18 @@ public abstract class UserMapper {
     @Mapping(target = "created", expression = "java(dateTimeUtil.now())")
     @Mapping(target = "updated", expression = "java(dateTimeUtil.now())")
     @Mapping(target = "address", source = ".", qualifiedByName = "toAddress")
+    @Mapping(target = "age", source = "age")
     @Mapping(target = "id", ignore = true)
     public abstract User to(IndividualWriteDto dto);
 
-    @BeanMapping(ignoreByDefault = true)
+    @BeanMapping(
+            ignoreByDefault = true,
+            nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE
+    )
     @Mapping(target = "updated", expression = "java(dateTimeUtil.now())")
     @Mapping(target = "firstName", source = "firstName")
     @Mapping(target = "lastName", source = "lastName")
+    @Mapping(target = "age", source = "age")
     @Mapping(target = "address", expression = "java(addressMapper.update(user, dto))")
     public abstract User update(
             @MappingTarget
