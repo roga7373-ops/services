@@ -1,0 +1,4 @@
+com.mda.lesson.request_logging.config.LoggingRequestMvcAutoConfiguration
+com.mda.lesson.request_logging.config.LoggingRequestWebFluxAutoConfiguration
+com.mda.lesson.request_logging.config.LoggingRequestFeignClientAutoConfiguration
+com.mda.lesson.request_logging.config.LoggingRequestCommonAutoConfiguration

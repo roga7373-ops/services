@@ -1,0 +1,6 @@
+com.mda.lesson.config.flux.AuthWebClientAutoConfiguration
+com.mda.lesson.config.servlet.AuthFeignAutoConfiguration
+com.mda.lesson.config.servlet.TokenServletAutoConfiguration
+com.mda.lesson.config.flux.TokenReactiveAutoConfiguration
+com.mda.lesson.config.servlet.ApiServletSecurityAutoConfiguration
+com.mda.lesson.config.flux.ApiReactiveSecurityAutoConfiguration
