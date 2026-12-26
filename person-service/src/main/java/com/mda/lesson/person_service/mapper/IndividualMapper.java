@@ -53,7 +53,10 @@ public abstract class IndividualMapper {
                 .collect(Collectors.toList());
     }
 
-    @BeanMapping(ignoreByDefault = true)
+    @BeanMapping(
+            ignoreByDefault = true,
+            nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE
+    )
     @Mapping(target = "updated", expression = "java(dateTimeUtil.now())")
     @Mapping(target = "passportNumber", source = "passportNumber")
     @Mapping(target = "phoneNumber", source = "phoneNumber")

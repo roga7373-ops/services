@@ -71,6 +71,9 @@ public abstract class AddressMapper {
     }
 
     public Address update(User user, IndividualUpdateDto dto) {
+        if (dto == null || dto.getAddress() == null) {
+            return user.getAddress();
+        }
         return update(user.getAddress(), dto);
     }
 }

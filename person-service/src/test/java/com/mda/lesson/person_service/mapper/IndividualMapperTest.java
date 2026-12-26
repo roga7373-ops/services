@@ -116,6 +116,39 @@ class IndividualMapperTest {
     }
 
     @Test
+    void updateWithoutAgePreservesExistingAge() {
+        Address address = new Address();
+        address.setCountry(country("RUS"));
+        address.setAddress("Old address");
+        address.setZipCode("111111");
+        address.setCity("Old city");
+
+        User user = new User();
+        user.setEmail("old@example.com");
+        user.setFirstName("Old");
+        user.setLastName("Name");
+        user.setAddress(address);
+
+        Individual individual = new Individual();
+        individual.setUser(user);
+        individual.setPassportNumber("old-passport");
+        individual.setPhoneNumber("old-phone");
+        individual.setAge(10);
+
+        IndividualUpdateDto dto = new IndividualUpdateDto(
+                "Ivan",
+                "Petrov",
+                "ivan.petrov@example.com",
+                "4510 123456",
+                "+79990001122");
+
+        individualMapper.update(individual, dto);
+
+        assertThat(individual.getAge()).isEqualTo(10);
+        assertThat(user.getAddress()).isSameAs(address);
+    }
+
+    @Test
     void updateWithAddressUpdatesExistingAddressAndAge() {
         Country oldCountry = country("RUS");
         Country newCountry = country("BLR");

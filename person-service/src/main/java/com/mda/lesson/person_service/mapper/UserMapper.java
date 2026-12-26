@@ -36,7 +36,7 @@ public abstract class UserMapper {
     @Mapping(target = "updated", expression = "java(dateTimeUtil.now())")
     @Mapping(target = "firstName", source = "firstName")
     @Mapping(target = "lastName", source = "lastName")
-    @Mapping(target = "address", expression = "java(dto.getAddress() == null ? user.getAddress() : addressMapper.update(user, dto))")
+    @Mapping(target = "address", expression = "java(addressMapper.update(user, dto))")
     public abstract User update(
             @MappingTarget
             User user,
