@@ -1,6 +1,9 @@
-com.mda.lesson.config.flux.AuthWebClientAutoConfiguration
-com.mda.lesson.config.servlet.AuthFeignAutoConfiguration
-com.mda.lesson.config.servlet.TokenServletAutoConfiguration
-com.mda.lesson.config.flux.TokenReactiveAutoConfiguration
-com.mda.lesson.config.servlet.ApiServletSecurityAutoConfiguration
-com.mda.lesson.config.flux.ApiReactiveSecurityAutoConfiguration
+com.mda.lesson.tokenprovider.autoconfigure.TokenProviderAutoConfiguration
+com.mda.lesson.tokenprovider.autoconfigure.TokenProviderMetricsAutoConfiguration
+com.mda.lesson.tokenprovider.autoconfigure.TokenProviderAspectAutoConfiguration
+com.mda.lesson.tokenprovider.autoconfigure.TokenServletAutoConfiguration
+com.mda.lesson.tokenprovider.autoconfigure.ApiServletSecurityAutoConfiguration
+com.mda.lesson.tokenprovider.autoconfigure.TokenReactiveAutoConfiguration
+com.mda.lesson.tokenprovider.autoconfigure.ApiReactiveSecurityAutoConfiguration
+com.mda.lesson.tokenprovider.autoconfigure.TokenFeignAutoConfiguration
+com.mda.lesson.tokenprovider.autoconfigure.TokenWebClientAutoConfiguration

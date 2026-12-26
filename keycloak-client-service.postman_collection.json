@@ -1,0 +1,528 @@
+{
+  "info": {
+    "name": "Keycloak Client Service",
+    "_postman_id": "8f1a2b3c-4d5e-6f7a-8b9c-0d1e2f3a4b5c",
+    "description": "Сервис-обёртка над Keycloak Admin/Token API.\nПоддерживает: логин/рефреш, создание пользователя с постоянным паролем, чтение пользователя, смену пароля (temporary=false) и удаление.\n\nБазовый URL: http://localhost:8085\n\nПеред вызовами Admin API выполните запрос \"kcLogin — Получить токен по паролю (ROPC)\", чтобы сохранить access_token и refresh_token в переменные коллекции.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/draft.json",
+    "version": "1.0.0"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8085",
+      "type": "string",
+      "description": "Базовый URL сервиса (сервер из OpenAPI)"
+    },
+    {
+      "key": "accessToken",
+      "value": "",
+      "type": "any",
+      "description": "Админский JWT (Bearer) для Admin API — заполняется автоматически после kcLogin"
+    },
+    {
+      "key": "refreshToken",
+      "value": "",
+      "type": "any",
+      "description": "Refresh token — заполняется автоматически после kcLogin"
+    },
+    {
+      "key": "email",
+      "value": "user@example.com",
+      "type": "string",
+      "description": "Email для поиска пользователя"
+    },
+    {
+      "key": "userId",
+      "value": "",
+      "type": "string",
+      "description": "Внутренний ID пользователя Keycloak (UUID)"
+    }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "description": "Получение access/refresh токенов (через публичный OIDC endpoint Keycloak)",
+      "item": [
+        {
+          "name": "kcLogin — Получить токен по паролю (ROPC)",
+          "description": "Resource Owner Password Credentials. Тело запроса: email + password. После успешного ответа access_token и refresh_token сохраняются в переменные коллекции.",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"user@example.com\",\n  \"password\": \"secret\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/keycloak/token",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "keycloak",
+                "token"
+              ]
+            },
+            "description": "Получить токен по паролю (Resource Owner Password Credentials)"
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "POST",
+                "header": [],
+                "body": null,
+                "url": ""
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\"access_token\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...\",\"refresh_token\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...\",\"expires_in\":300,\"token_type\":\"Bearer\"}"
+            },
+            {
+              "name": "400 Bad Request",
+              "status": "Bad Request",
+              "code": 400,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\"error\":\"Неверные параметры запроса\",\"status\":400}"
+            },
+            {
+              "name": "401 Unauthorized",
+              "status": "Unauthorized",
+              "code": 401,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\"error\":\"Неверные учетные данные\",\"status\":401}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (responseCode === 200) {",
+                  "  const data = responseJson;",
+                  "  pm.collectionVariables.set('accessToken', data.access_token);",
+                  "  pm.collectionVariables.set('refreshToken', data.refresh_token);",
+                  "  console.log('Токены сохранены в переменные коллекции');",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "kcRefreshToken — Обновить access token",
+          "description": "Обновить access token по refresh token. Тело запроса: refresh_token.",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refresh_token\": \"{{refreshToken}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/keycloak/token/refresh",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "keycloak",
+                "token",
+                "refresh"
+              ]
+            },
+            "description": "Обновить access token по refresh token"
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\"access_token\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...\",\"refresh_token\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...\",\"expires_in\":300,\"token_type\":\"Bearer\"}"
+            },
+            {
+              "name": "401 Unauthorized",
+              "status": "Unauthorized",
+              "code": 401,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\"error\":\"Просроченный/недействительный refresh token\",\"status\":401}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (responseCode === 200) {",
+                  "  const data = responseJson;",
+                  "  pm.collectionVariables.set('accessToken', data.access_token);",
+                  "  if (data.refresh_token) {",
+                  "    pm.collectionVariables.set('refreshToken', data.refresh_token);",
+                  "  }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Users",
+      "description": "Операции управления пользователями (через Admin API Keycloak). Требуют заголовка Authorization: Bearer {{accessToken}}.",
+      "item": [
+        {
+          "name": "kcCreateUserWithPermanentPassword — Создать пользователя",
+          "description": "Создание пользователя с установленным паролем (temporary=false). Требует bearerAuth.",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"john.doe\",\n  \"email\": \"john.doe@example.com\",\n  \"firstName\": \"John\",\n  \"lastName\": \"Doe\",\n  \"enabled\": true,\n  \"emailVerified\": false,\n  \"password\": \"Str0ng-P@ss!\",\n  \"confirm_password\": \"Str0ng-P@ss!\",\n  \"passport_number\": \"1234567890\",\n  \"phone_number\": \"+79001234567\",\n  \"address\": {\n    \"address\": \"Lenina st. 1\",\n    \"zip_code\": \"123456\",\n    \"city\": \"Moscow\",\n    \"country_code\": \"RU\"\n  },\n  \"attributes\": {\n    \"department\": [\"Payments\"]\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/keycloak/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "keycloak",
+                "users"
+              ]
+            },
+            "description": "Создать пользователя в Keycloak с постоянным паролем"
+          },
+          "response": [
+            {
+              "name": "201 Created",
+              "status": "Created",
+              "code": 201,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                },
+                {
+                  "key": "Location",
+                  "value": "http://localhost:8085/v1/keycloak/users/550e8400-e29b-41d4-a716-446655440000"
+                }
+              ],
+              "body": "{\"access_token\":\"...\",\"refresh_token\":\"...\",\"expires_in\":300,\"token_type\":\"Bearer\"}"
+            },
+            {
+              "name": "409 Conflict",
+              "status": "Conflict",
+              "code": 409,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\"error\":\"Пользователь уже существует\",\"status\":409}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (responseCode === 201 && responseJson && responseJson.id) {",
+                  "  pm.collectionVariables.set('userId', responseJson.id);",
+                  "  console.log('userId сохранён: ' + responseJson.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "kcFindUsersByEmail — Поиск пользователей по email",
+          "description": "Поиск пользователей по email (точное совпадение). Параметр запроса: email. Требует bearerAuth.",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/keycloak/users?email={{email}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "keycloak",
+                "users"
+              ],
+              "query": [
+                {
+                  "key": "email",
+                  "value": "{{email}}",
+                  "description": "Email для точного поиска"
+                }
+              ]
+            },
+            "description": "Поиск пользователей по email (точное совпадение)"
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "[{\"id\":\"550e8400-e29b-41d4-a716-446655440000\",\"username\":\"john.doe\",\"email\":\"john.doe@example.com\",\"firstName\":\"John\",\"lastName\":\"Doe\",\"enabled\":true,\"emailVerified\":false,\"attributes\":{\"department\":[\"Payments\"]}}]"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (responseCode === 200 && responseJson && responseJson.length > 0) {",
+                  "  pm.collectionVariables.set('userId', responseJson[0].id);",
+                  "  console.log('userId сохранён из результата поиска: ' + responseJson[0].id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "kcGetUserById — Получить пользователя по ID",
+          "description": "Получить пользователя по внутреннему ID Keycloak (UUID). Требует bearerAuth.",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/keycloak/users/{{userId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "keycloak",
+                "users",
+                "{{userId}}"
+              ]
+            },
+            "description": "Получить пользователя по ID"
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\"id\":\"550e8400-e29b-41d4-a716-446655440000\",\"username\":\"john.doe\",\"email\":\"john.doe@example.com\",\"firstName\":\"John\",\"lastName\":\"Doe\",\"enabled\":true,\"emailVerified\":false,\"attributes\":{\"department\":[\"Payments\"]}}"
+            },
+            {
+              "name": "404 Not Found",
+              "status": "Not Found",
+              "code": 404,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\"error\":\"Не найден\",\"status\":404}"
+            }
+          ]
+        },
+        {
+          "name": "kcDeleteUser — Удалить пользователя по ID",
+          "description": "Удалить пользователя по внутреннему ID Keycloak (UUID). Требует bearerAuth.",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/keycloak/users/{{userId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "keycloak",
+                "users",
+                "{{userId}}"
+              ]
+            },
+            "description": "Удалить пользователя по ID"
+          },
+          "response": [
+            {
+              "name": "204 No Content",
+              "status": "No Content",
+              "code": 204,
+              "body": ""
+            },
+            {
+              "name": "404 Not Found",
+              "status": "Not Found",
+              "code": 404,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\"error\":\"Не найден\",\"status\":404}"
+            }
+          ]
+        },
+        {
+          "name": "kcSetPermanentPassword — Установить пароль (temporary=false)",
+          "description": "Установить постоянный пароль пользователю (temporary=false). Тело запроса: password (+ temporary). Требует bearerAuth.",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"password\": \"N3w-Strong-Password!\",\n  \"temporary\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/keycloak/users/{{userId}}/password",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "keycloak",
+                "users",
+                "{{userId}}",
+                "password"
+              ]
+            },
+            "description": "Установить пароль пользователю (temporary=false по умолчанию)"
+          },
+          "response": [
+            {
+              "name": "204 No Content",
+              "status": "No Content",
+              "code": 204,
+              "body": ""
+            },
+            {
+              "name": "404 Not Found",
+              "status": "Not Found",
+              "code": 404,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\"error\":\"Пользователь не найден\",\"status\":404}"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -109,8 +109,8 @@ security:
 
     realms:
       realm1:
-        issuer: ${ REALM_ONE_ISSUER:http://localhost:8080/realms/token-provider }
-        jwk-set-uri: ${ REALM_ONE_JWKS:http://localhost:8080/realms/token-provider/protocol/openid-connect/certs }
+        issuer: ${ REALM_ONE_ISSUER:http://localhost:8080/realms/token-provider}
+        jwk-set-uri: ${ REALM_ONE_JWKS:http://localhost:8080/realms/token-provider/protocol/openid-connect/certs}
         audience: account
         client-id: service-a
 
@@ -136,11 +136,11 @@ logging:
     order: -100
     enabled: true
     rulesJson: '[
-  {"field":"email","type":"PARTIAL"},
-  {"field":"password","type":"FULL"},
-  {"field":"access_token","type":"FULL"}, 
-  {"field":"authorization1","type":"FULL"}
-]'
+      {"field":"email","type":"PARTIAL"},
+      {"field":"password","type":"FULL"},
+      {"field":"access_token","type":"FULL"}, 
+      {"field":"authorization","type":"FULL"}
+    ]'
     mask:
       rules:
         - field: "email"
@@ -167,11 +167,10 @@ logging:
           type: PARTIAL
         - field: "lastName"
           type: PARTIAL
-        - field: "Authorization1"
+        - field: "authorization"
           type: FULL
 
     dynamic-description: # соответствует полю dynamicDescription
-
       rules:
         - method: "POST"
           pathPattern: "/v1/persons"

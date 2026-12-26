@@ -1,7 +1,7 @@
 package com.mda.lesson.person_service.service;
 
-import com.mda.lesson.annotation.WithClient;
 import com.mda.lesson.error_module.exception.ApiException;
+import com.mda.lesson.tokenprovider.annotation.WithClient;
 import com.mda.lesson.error_module.exception.ForbiddenException;
 import com.mda.lesson.error_module.exception.UnauthorizedException;
 import com.mda.lesson.person_service.rest.ServiceFeignClient;
@@ -15,7 +15,7 @@ public class ExternalApiService {
 
     private final ServiceFeignClient serviceFeignClient;
 
-    @WithClient("${token.provider.clients.service-b.clientId}")
+    @WithClient("service-b")
     public String res() {
 
         try {

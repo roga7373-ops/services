@@ -1,153 +1,85 @@
-
 plugins {
-    java
+    `java-library`
     `maven-publish`
-    id("java-library")
-    id("org.springframework.boot") version "3.5.11-SNAPSHOT"
     id("io.spring.dependency-management") version "1.1.7"
 }
 
-val versions = mapOf(
-
-
-    "springCloudStarterOpenfeign" to "4.1.1",
-    "springCloudVersion" to "2025.0.0"
-
-)
-
-
 group = "com.mda.lesson"
-version = "4.0.3-SNAPSHOT"
+version = "5.0.0-SNAPSHOT"
 
 java {
     toolchain {
         languageVersion = JavaLanguageVersion.of(21)
     }
+    withSourcesJar()
+    withJavadocJar()
 }
 
 repositories {
     mavenCentral()
-    maven {
-        url = uri("https://repo.spring.io/snapshot")
-        isAllowInsecureProtocol = true
-    }
 }
 
 dependencyManagement {
     imports {
-        mavenBom("org.springframework.cloud:spring-cloud-dependencies:${versions["springCloudVersion"]}")
+        mavenBom("org.springframework.boot:spring-boot-dependencies:3.5.11")
+        mavenBom("org.springframework.cloud:spring-cloud-dependencies:2025.0.0")
     }
 }
 
 dependencies {
+    api("org.springframework.security:spring-security-config")
+    api("org.springframework.security:spring-security-web")
+    api("org.springframework.security:spring-security-oauth2-resource-server")
+    api("org.springframework.security:spring-security-oauth2-jose")
 
-    // 🔐 основа
-    api("org.springframework.boot:spring-boot-starter-security")
-    api("org.springframework.boot:spring-boot-starter-oauth2-resource-server")
-    implementation("org.springframework.cloud:spring-cloud-starter-openfeign")
-    implementation("org.springframework.boot:spring-boot-starter-aop")
-
-    //implementation("com.fasterxml.jackson.core:jackson-annotations")
-
-    // ⚙️ автоконфигурация
+    compileOnly("org.springframework.boot:spring-boot-autoconfigure")
     compileOnly("org.springframework.boot:spring-boot-starter-web")
     compileOnly("org.springframework.boot:spring-boot-starter-webflux")
-    compileOnly("org.springframework.boot:spring-boot-autoconfigure")
-    compileOnly("io.github.openfeign:feign-core:13.9.3")
+    compileOnly("org.springframework.boot:spring-boot-starter-aop")
     compileOnly("org.springframework.cloud:spring-cloud-starter-openfeign")
-    annotationProcessor("org.springframework.boot:spring-boot-configuration-processor")
+    compileOnly("com.fasterxml.jackson.core:jackson-annotations")
+    compileOnly("com.fasterxml.jackson.core:jackson-databind")
+    compileOnly("io.micrometer:micrometer-core")
 
-    // 🧠 (опционально) кеш для jwks
     implementation("com.github.ben-manes.caffeine:caffeine")
 
-    // lombok (если используешь)
     compileOnly("org.projectlombok:lombok")
     annotationProcessor("org.projectlombok:lombok")
+    annotationProcessor("org.springframework.boot:spring-boot-configuration-processor")
 
-    testImplementation(platform("org.junit:junit-bom:5.10.0"))
-    testImplementation("org.junit.jupiter:junit-jupiter")
+    testImplementation("org.springframework.boot:spring-boot-starter-test")
+    testImplementation("org.springframework.boot:spring-boot-starter-web")
+    testImplementation("org.springframework.boot:spring-boot-starter-webflux")
+    testImplementation("org.springframework.boot:spring-boot-starter-aop")
+    testImplementation("org.springframework.cloud:spring-cloud-starter-openfeign")
+    testImplementation("org.springframework.security:spring-security-test")
+    testImplementation("io.projectreactor:reactor-test")
+    testImplementation("io.micrometer:micrometer-core")
+    testImplementation("org.wiremock:wiremock-standalone:3.9.1")
+    testImplementation("com.squareup.okhttp3:mockwebserver:4.12.0")
+    testCompileOnly("org.projectlombok:lombok")
+    testAnnotationProcessor("org.projectlombok:lombok")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
-
-fun readEnvFile(): Map<String, String> {
-    val env = mutableMapOf<String, String>()
-    val envFile = File(".env")
-
-    if (envFile.exists()) {
-        println("📁 Найден .env файл: ${envFile.absolutePath}")
-        envFile.readLines()
-            .filter { it.isNotBlank() && !it.startsWith("#") }
-            .forEach { line ->
-                val parts = line.split("=", limit = 2)
-                if (parts.size == 2) {
-                    val key = parts[0].trim()
-                    val value = parts[1].trim()
-                    env[key] = value
-                }
-            }
-    } else {
-        println("⚠️  .env файл не найден в ${File(".").absolutePath}")
-    }
-    return env
+tasks.withType<JavaCompile>().configureEach {
+    options.encoding = "UTF-8"
+    options.compilerArgs.add("-parameters")
 }
 
-val envVars = readEnvFile()
-
-fun getCredential(key: String): String? {
-    // Приоритет 1: Переменные окружения (разные варианты имен)
-    val envVariants = listOf(
-        key,
-        key.uppercase(),
-        key.lowercase(),
-        key.replace("_", ""),
-        key.replace("NEXUS_", "MAVEN_")
-    )
-
-    for (variant in envVariants) {
-        System.getenv(variant)?.let {
-            println("✅ Найдена переменная окружения: $variant")
-            return it
-        }
-    }
-
-    // Приоритет 2: .env файл
-    envVars[key]?.let {
-        println("✅ Найдена в .env файле: $key")
-        return it
-    }
-
-    // Приоритет 3: Параметры Gradle
-    val gradleProp = project.findProperty(key.lowercase()) as String?
-    gradleProp?.let {
-        println("✅ Найдена в параметрах Gradle: $key")
-        return it
-    }
-
-    println("❌ Не найдено: $key")
-    return null
+tasks.test {
+    useJUnitPlatform()
 }
+
+val nexusUrl = providers.gradleProperty("nexusUrl").orElse("http://localhost:8081/repository/maven-snapshots").get()
+val nexusUsername = providers.environmentVariable("NEXUS_USERNAME").orNull
+    ?: providers.gradleProperty("nexusUsername").orNull
+    ?: "admin"
+val nexusPassword = providers.environmentVariable("NEXUS_PASSWORD").orNull
+    ?: providers.gradleProperty("nexusPassword").orNull
+    ?: "admin"
 
 publishing {
-
-    repositories {
-        maven {
-            // URL вашего Maven репозитория
-            url = uri("http://localhost:8081/repository/maven-snapshots/")
-            credentials {
-                username = getCredential("NEXUS_USERNAME") ?: run {
-                    println("⚠️  Use default username: 'admin'")
-                    "admin"
-                }
-
-                password = getCredential("NEXUS_PASSWORD") ?: run {
-                    println("⚠️  Use default password")
-                    "admin9"
-                }
-            }
-            isAllowInsecureProtocol = true
-        }
-    }
-
     publications {
         create<MavenPublication>("mavenJava") {
             from(components["java"])
@@ -161,9 +93,35 @@ publishing {
                 }
             }
             pom {
-                name.set("Exception Handler Starter")
-                description.set("Spring Boot Starter for global exception handling")
-                url.set("http://localhost:8081/repository/maven-snapshots/")
+                name.set("Token Provider Module")
+                description.set("Shared Spring Boot starter for JWT validation and technical service tokens")
+                url.set("https://github.com/roga7373-ops/services")
+                scm {
+                    connection.set("scm:git:git://github.com/roga7373-ops/services.git")
+                    developerConnection.set("scm:git:ssh://github.com/roga7373-ops/services.git")
+                    url.set("https://github.com/roga7373-ops/services")
+                }
+                licenses {
+                    license {
+                        name.set("Proprietary")
+                        url.set("https://github.com/roga7373-ops/services")
+                    }
+                }
+            }
+        }
+    }
+    repositories {
+        maven {
+            name = "nexus"
+            url = uri(nexusUrl)
+            if (nexusUrl.startsWith("http://")) {
+                isAllowInsecureProtocol = true
+            }
+            if (!nexusUsername.isNullOrBlank() && !nexusPassword.isNullOrBlank()) {
+                credentials {
+                    username = nexusUsername
+                    password = nexusPassword
+                }
             }
         }
     }
