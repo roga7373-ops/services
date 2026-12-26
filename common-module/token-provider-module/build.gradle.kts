@@ -71,11 +71,13 @@ tasks.test {
     useJUnitPlatform()
 }
 
-val nexusUrl = providers.gradleProperty("nexusUrl").orElse("https://localhost:8081/repository/maven-snapshots").get()
+val nexusUrl = providers.gradleProperty("nexusUrl").orElse("http://localhost:8081/repository/maven-snapshots").get()
 val nexusUsername = providers.environmentVariable("NEXUS_USERNAME").orNull
     ?: providers.gradleProperty("nexusUsername").orNull
+    ?: "admin"
 val nexusPassword = providers.environmentVariable("NEXUS_PASSWORD").orNull
     ?: providers.gradleProperty("nexusPassword").orNull
+    ?: "admin"
 
 publishing {
     publications {
@@ -112,6 +114,9 @@ publishing {
         maven {
             name = "nexus"
             url = uri(nexusUrl)
+            if (nexusUrl.startsWith("http://")) {
+                isAllowInsecureProtocol = true
+            }
             if (!nexusUsername.isNullOrBlank() && !nexusPassword.isNullOrBlank()) {
                 credentials {
                     username = nexusUsername

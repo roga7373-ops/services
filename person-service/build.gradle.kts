@@ -45,9 +45,13 @@ java {
 
 val nexusUrl = providers.gradleProperty("nexusUrl").orNull
 	?: System.getenv("NEXUS_URL")
-	?: "https://localhost:8081/repository/maven-snapshots"
-val nexusUser = System.getenv("NEXUS_USERNAME") ?: providers.gradleProperty("nexusUsername").orNull
-val nexusPassword = System.getenv("NEXUS_PASSWORD") ?: providers.gradleProperty("nexusPassword").orNull
+	?: "http://localhost:8081/repository/maven-snapshots"
+val nexusUser = System.getenv("NEXUS_USERNAME")
+	?: providers.gradleProperty("nexusUsername").orNull
+	?: "admin"
+val nexusPassword = System.getenv("NEXUS_PASSWORD")
+	?: providers.gradleProperty("nexusPassword").orNull
+	?: "admin"
 
 repositories {
 	mavenCentral()
@@ -58,6 +62,9 @@ repositories {
 
 	maven {
 		url = uri(nexusUrl)
+		if (nexusUrl.startsWith("http://")) {
+			isAllowInsecureProtocol = true
+		}
 		if (!nexusUser.isNullOrBlank() && !nexusPassword.isNullOrBlank()) {
 			credentials {
 				username = nexusUser
@@ -66,6 +73,30 @@ repositories {
 		}
 		mavenContent {
 			snapshotsOnly()
+		}
+	}
+}
+
+publishing {
+	publications {
+		create<MavenPublication>("mavenJava") {
+			from(components["java"])
+			artifactId = "person-service"
+		}
+	}
+	repositories {
+		maven {
+			name = "nexus"
+			url = uri(nexusUrl)
+			if (nexusUrl.startsWith("http://")) {
+				isAllowInsecureProtocol = true
+			}
+			if (!nexusUser.isNullOrBlank() && !nexusPassword.isNullOrBlank()) {
+				credentials {
+					username = nexusUser
+					password = nexusPassword
+				}
+			}
 		}
 	}
 }
