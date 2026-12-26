@@ -1,7 +1,5 @@
 package com.mda.lesson.person_service.rest;
 
-import com.mda.lesson.annotation.WithClient;
-import com.mda.lesson.interceptor.AuthFeignInterceptor;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
 

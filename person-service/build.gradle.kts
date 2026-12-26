@@ -19,7 +19,7 @@ val versions = mapOf(
     "opentelemetryIntrumentationBom" to "2.15.0",
 	"errorModule" to "1.0.7",
 	"loggingModule" to "2.0.0",
-	"tokenProviderModule" to "4.0.3"
+	"tokenProviderModule" to "5.0.0"
 )
 
 plugins {
@@ -43,16 +43,11 @@ java {
 
 
 
-val nexusUrl = System.getenv("NEXUS_URL") ?: "http://localhost:8081/repository/maven-snapshots"
-val nexusUser = System.getenv("NEXUS_USERNAME") ?: "admin"
-val nexusPassword = System.getenv("NEXUS_PASSWORD") ?: "admin"
-
-if (nexusUrl.isNullOrBlank() || nexusUser.isNullOrBlank() || nexusPassword.isNullOrBlank()) {
-	throw GradleException(
-		"NEXUS details are not set. Create a .env file with correct properties: " +
-				"NEXUS_URL, NEXUS_USERNAME, NEXUS_PASSWORD"
-	)
-}
+val nexusUrl = providers.gradleProperty("nexusUrl").orNull
+	?: System.getenv("NEXUS_URL")
+	?: "https://localhost:8081/repository/maven-snapshots"
+val nexusUser = System.getenv("NEXUS_USERNAME") ?: providers.gradleProperty("nexusUsername").orNull
+val nexusPassword = System.getenv("NEXUS_PASSWORD") ?: providers.gradleProperty("nexusPassword").orNull
 
 repositories {
 	mavenCentral()
@@ -63,10 +58,11 @@ repositories {
 
 	maven {
 		url = uri(nexusUrl)
-		isAllowInsecureProtocol = true
-		credentials {
-			username = nexusUser
-			password = nexusPassword
+		if (!nexusUser.isNullOrBlank() && !nexusPassword.isNullOrBlank()) {
+			credentials {
+				username = nexusUser
+				password = nexusPassword
+			}
 		}
 		mavenContent {
 			snapshotsOnly()
@@ -87,6 +83,7 @@ dependencies {
 	implementation("org.springframework.boot:spring-boot-starter-actuator")
 	implementation("org.springframework.boot:spring-boot-starter-validation")
 	implementation("org.springframework.boot:spring-boot-starter-logging")
+	implementation("org.springframework.boot:spring-boot-starter-aop")
 	implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:${versions["springdocOpenapiStarterWebmvcUiVersion"]}")
 	implementation("org.springframework.cloud:spring-cloud-starter-openfeign:${versions["springCloudStarterOpenfeign"]}")
 
