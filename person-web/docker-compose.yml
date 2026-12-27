@@ -1,0 +1,14 @@
+services:
+  person-web:
+    build:
+      context: .
+      args:
+        VITE_TOKEN_CLIENT_ID: ${VITE_TOKEN_CLIENT_ID:-service-a}
+        VITE_TOKEN_SECRET: ${VITE_TOKEN_SECRET:-service-a-secret}
+    ports:
+      - "${PERSON_WEB_PORT:-8080}:8080"
+    environment:
+      PERSON_API_UPSTREAM: ${PERSON_API_UPSTREAM:-http://host.docker.internal:8092}
+      AUTH_API_UPSTREAM: ${AUTH_API_UPSTREAM:-http://host.docker.internal:8093}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
