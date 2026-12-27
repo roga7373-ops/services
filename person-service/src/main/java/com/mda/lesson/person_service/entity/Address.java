@@ -27,8 +27,8 @@ public class Address extends BaseEntity {
     @Column(name = "zip_code", nullable = false, length = 32)
     private String zipCode;
 
-    @Size(max = 128)
-    @Column(name = "city", nullable = false, length = 128)
+    @Size(max = 64)
+    @Column(name = "city", nullable = false, length = 64)
     private String city;
 
 }

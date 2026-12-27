@@ -60,10 +60,27 @@ export function PersonForm({
     }
   };
 
+  const validateCountryCode = async (_rule: unknown, value: unknown) => {
+    const code = typeof value === 'string' ? value.trim() : '';
+
+    if (!code) {
+      return;
+    }
+
+    if (!/^[A-Z]{3}$/.test(code)) {
+      throw new Error('Укажите трёхбуквенный код страны, например RUS');
+    }
+  };
+
   const addressRules = (requiredMessage: string) =>
     mode === 'create'
       ? requiredRule(requiredMessage)
       : [{ validator: validateUpdateAddress }];
+
+  const countryCodeRules = (requiredMessage: string) => [
+    ...addressRules(requiredMessage),
+    { validator: validateCountryCode },
+  ];
 
   return (
     <Form
@@ -188,9 +205,10 @@ export function PersonForm({
           <Form.Item
             label="Код страны"
             name="country_code"
-            rules={addressRules('Укажите код страны')}
+            rules={countryCodeRules('Укажите код страны')}
+            extra="Трёхбуквенный код страны, например RUS"
           >
-            <Input placeholder="RU" />
+            <Input placeholder="RUS" />
           </Form.Item>
         </Col>
       </Row>

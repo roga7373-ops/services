@@ -33,11 +33,11 @@ public class Country {
     @ColumnDefault("(now) at time zone 'utc'::text")
     private Instant updated;
 
-    @Size(max = 128)
-    @Column(name = "name", nullable = false, length = 128)
+    @Size(max = 123)
+    @Column(name = "name", nullable = false, length = 123)
     private String name;
 
     @Size(max = 3)
-    @Column(name = "code", nullable = false, length = 128)
+    @Column(name = "code", nullable = false, length = 3)
     private String code;
 }

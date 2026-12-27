@@ -8,6 +8,7 @@ import com.mda.lesson.person_service.entity.Address;
 import com.mda.lesson.person_service.entity.Country;
 import com.mda.lesson.person_service.entity.Individual;
 import com.mda.lesson.person_service.entity.User;
+import com.mda.lesson.person_service.exception.PersonException;
 import com.mda.lesson.person_service.repository.CountryRepository;
 import com.mda.lesson.person_service.util.DateTimeUtil;
 import org.junit.jupiter.api.BeforeEach;
@@ -19,6 +20,7 @@ import java.time.ZoneOffset;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -107,6 +109,7 @@ class IndividualMapperTest {
         assertThat(individual.getPhoneNumber()).isEqualTo("+79990001122");
         assertThat(user.getFirstName()).isEqualTo("Ivan");
         assertThat(user.getLastName()).isEqualTo("Petrov");
+        assertThat(user.getEmail()).isEqualTo("ivan.petrov@example.com");
         assertThat(user.getAddress()).isSameAs(address);
         assertThat(address.getAddress()).isEqualTo("Old address");
         assertThat(address.getZipCode()).isEqualTo("111111");
@@ -188,6 +191,24 @@ class IndividualMapperTest {
         assertThat(address.getCity()).isEqualTo("Minsk");
         assertThat(address.getCountry()).isSameAs(newCountry);
         verify(countryRepository).findByCode("BLR");
+    }
+
+    @Test
+    void createWithUnknownCountryCodeThrowsPersonException() {
+        when(countryRepository.findByCode("RU")).thenReturn(Optional.empty());
+
+        IndividualWriteDto dto = new IndividualWriteDto(
+                "Ivan",
+                "Petrov",
+                "ivan.petrov@example.com",
+                "4510 123456",
+                "+79990001122",
+                new AddressWriteDto("Tverskaya st. 1", "125009", "Moscow", "RU"));
+
+        assertThatThrownBy(() -> individualMapper.to(dto))
+                .isInstanceOf(PersonException.class)
+                .hasMessageContaining("Недопустимый код страны")
+                .hasMessageContaining("RU");
     }
 
     private static Country country(String code) {

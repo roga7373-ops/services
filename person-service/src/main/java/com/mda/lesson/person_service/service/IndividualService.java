@@ -1,12 +1,12 @@
 package com.mda.lesson.person_service.service;
 
 
+import com.mda.lesson.error_module.exception.NotFoundException;
 import com.mda.lesson.person.dto.IndividualDto;
 import com.mda.lesson.person.dto.IndividualPageDto;
 import com.mda.lesson.person.dto.IndividualUpdateDto;
 import com.mda.lesson.person.dto.IndividualWriteDto;
 import com.mda.lesson.person.dto.IndividualWriteResponseDto;
-import com.mda.lesson.person_service.exception.PersonException;
 import com.mda.lesson.person_service.exception.PersonExistException;
 import com.mda.lesson.person_service.mapper.IndividualMapper;
 import com.mda.lesson.person_service.repository.AddressRepository;
@@ -24,6 +24,9 @@ import java.util.UUID;
 @RequiredArgsConstructor
 @Slf4j
 public class IndividualService {
+
+    private static final String PERSON_NOT_FOUND_MESSAGE = "Individual not found by id=[%s]";
+    private static final String EMAIL_ALREADY_EXISTS_MESSAGE = "Персона с таким email уже существует";
 
     private final IndividualRepository individualRepository;
     private final UserRepository userRepository;
@@ -48,9 +51,7 @@ public class IndividualService {
     }
 
     public IndividualDto findById(UUID id) {
-        var ind = individualRepository.findById(id).orElseThrow(()->
-                new PersonException("Individual not found by id=[%s]", id.toString())
-        );
+        var ind = individualRepository.findActiveById(id).orElseThrow(() -> notFound(id));
         log.info(">> - findById: Individual: [{}]",  ind.getUser().getEmail());
         return individualMapper.from(ind);
     }
@@ -58,7 +59,7 @@ public class IndividualService {
     @Transactional
     public void softDelete(UUID id) {
 
-        var ind = individualRepository.findById(id).orElseThrow(()-> new PersonException("Individual not found by id=[%s]", id.toString()));
+        var ind = individualRepository.findActiveById(id).orElseThrow(() -> notFound(id));
         var user = ind.getUser();
         var userAddress = user.getAddress();
         individualRepository.softDelete(id);
@@ -70,25 +71,33 @@ public class IndividualService {
 
     @Transactional
     public void hardDelete(UUID id) {
-        var ind = individualRepository.findById(id).orElseThrow(() -> new PersonException("Individual not found by id=[%s]", id.toString()));
+        var ind = individualRepository.findAnyById(id).orElseThrow(() -> notFound(id));
         individualRepository.deleteById(ind.getId());
         log.info(">> - hardDelete: individual with id=[{}]",  id);
     }
 
     @Transactional
     public IndividualWriteResponseDto update(UUID id, IndividualUpdateDto updateDto) {
-        var individual = individualRepository.findById(id)
-                .orElseThrow(() -> new PersonException("Individual not found by id=[%s]", id.toString()));
+        var individual = individualRepository.findActiveById(id).orElseThrow(() -> notFound(id));
+        String newEmail = updateDto.getEmail();
+        if (newEmail != null && !newEmail.equals(individual.getUser().getEmail())) {
+            individualRepository.existByEmailExcludingId(newEmail, individual.getId())
+                    .ifPresent(existing -> {
+                        throw new PersonExistException(EMAIL_ALREADY_EXISTS_MESSAGE);
+                    });
+        }
         individualMapper.update(individual, updateDto);
         individualRepository.save(individual);
         return new IndividualWriteResponseDto(individual.getId().toString());
     }
 
     public void checkExistIndividualByEmail(String email) {
-        var existIndividual = individualRepository.existByEmail(email)
-                .orElse(null);
-        if (existIndividual != null) {
-            throw new PersonExistException(">> - register: person with email={[%s]} already exists", email);
+        if (individualRepository.existByEmail(email).isPresent()) {
+            throw new PersonExistException(EMAIL_ALREADY_EXISTS_MESSAGE);
         }
+    }
+
+    private NotFoundException notFound(UUID id) {
+        return new NotFoundException(PERSON_NOT_FOUND_MESSAGE, id.toString());
     }
 }

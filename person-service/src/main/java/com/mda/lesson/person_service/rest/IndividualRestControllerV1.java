@@ -10,6 +10,7 @@ import com.mda.lesson.person.dto.IndividualWriteResponseDto;
 import com.mda.lesson.person_service.service.IndividualService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -34,28 +35,26 @@ public class IndividualRestControllerV1 implements PersonApi {
     @Override
     public ResponseEntity<Void> delete(UUID id) {
         individualService.softDelete(id);
-        return ResponseEntity
-                .status(204)
-                .build();
+        return ResponseEntity.ok().build();
     }
 
     @Override
     public ResponseEntity<IndividualPageDto> findAllByEmail(List<String> email) {
-        return ResponseEntity.ok(individualService.findByEmails(email));
+        return ResponseEntity.status(HttpStatus.CREATED).body(individualService.findByEmails(email));
     }
 
     @Override
     public ResponseEntity<IndividualDto> findById(UUID id) {
-        return ResponseEntity.ok(individualService.findById(id));
+        return ResponseEntity.status(HttpStatus.CREATED).body(individualService.findById(id));
     }
 
     @Override
     public ResponseEntity<IndividualWriteResponseDto> registration(@Valid @RequestBody IndividualWriteDto individualWriteDto) {
-        return ResponseEntity.ok(individualService.register(individualWriteDto));
+        return ResponseEntity.status(HttpStatus.CREATED).body(individualService.register(individualWriteDto));
     }
 
     @Override
     public ResponseEntity<IndividualWriteResponseDto> update(UUID id, @Valid @RequestBody IndividualUpdateDto individualUpdateDto) {
-        return ResponseEntity.ok(individualService.update(id, individualUpdateDto));
+        return ResponseEntity.status(HttpStatus.CREATED).body(individualService.update(id, individualUpdateDto));
     }
 }

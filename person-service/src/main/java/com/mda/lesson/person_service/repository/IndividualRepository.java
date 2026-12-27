@@ -11,15 +11,15 @@ import java.util.UUID;
 
 public interface IndividualRepository extends JpaRepository<Individual, UUID> {
 
-//    @Query("""
-//        from Individual i where (:emails) is not null or i.user.email in :emails
-//    """)
     @Query("""
         select i from Individual i
         join fetch i.user u
         join fetch u.address a
         join fetch a.country
         where i.user.email in :emails
+          and i.active = true
+          and u.active = true
+          and a.active = true
     """)
     List<Individual> findAllByEmails(List<String> emails);
 
@@ -36,9 +36,35 @@ public interface IndividualRepository extends JpaRepository<Individual, UUID> {
     void softDelete(UUID id);
 
     @Query("""
-        from Individual i where i.user.email = :email
+        from Individual i
+        where i.user.email = :email
+          and i.active = true
+          and i.user.active = true
+          and i.user.address.active = true
     """)
     Optional<Individual> existByEmail(String email);
+
+    @Query("""
+        from Individual i
+        where i.user.email = :email
+          and i.id <> :excludeId
+          and i.active = true
+          and i.user.active = true
+          and i.user.address.active = true
+    """)
+    Optional<Individual> existByEmailExcludingId(String email, UUID excludeId);
+
+    @Query("""
+        select i from Individual i
+        join fetch i.user u
+        join fetch u.address a
+        join fetch a.country
+        where i.id = :id
+          and i.active = true
+          and u.active = true
+          and a.active = true
+    """)
+    Optional<Individual> findActiveById(UUID id);
 
     @Query("""
         select i from Individual i
@@ -47,5 +73,5 @@ public interface IndividualRepository extends JpaRepository<Individual, UUID> {
         join fetch a.country
         where i.id = :id
     """)
-    Optional<Individual> findById(UUID id);
+    Optional<Individual> findAnyById(UUID id);
 }

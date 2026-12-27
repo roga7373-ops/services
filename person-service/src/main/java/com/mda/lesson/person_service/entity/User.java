@@ -18,16 +18,16 @@ import jakarta.validation.constraints.Size;
 @Table(name = "users", schema = "person")
 public class User extends BaseEntity {
 
-    @Size(max = 128)
-    @Column(name = "email", length = 128, nullable = false, unique = true)
+    @Size(max = 1024)
+    @Column(name = "email", length = 1024, nullable = false, unique = true)
     private String email;
 
-    @Size(max = 128)
-    @Column(name = "first_name", length = 128, nullable = false)
+    @Size(max = 64)
+    @Column(name = "first_name", length = 64, nullable = false)
     private String firstName;
 
-    @Size(max = 128)
-    @Column(name = "last_name", length = 128, nullable = false)
+    @Size(max = 64)
+    @Column(name = "last_name", length = 64, nullable = false)
     private String lastName;
 
     @Min(0)

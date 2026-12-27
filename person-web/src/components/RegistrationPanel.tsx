@@ -21,6 +21,7 @@ export function RegistrationPanel({ onRememberId }: RegistrationPanelProps) {
 
   const handleSubmit = async (values: PersonFormValues) => {
     setSubmitting(true);
+    setCreatedId(null);
     setError(null);
     try {
       const response = await personApi.register(buildCreateDto(values));

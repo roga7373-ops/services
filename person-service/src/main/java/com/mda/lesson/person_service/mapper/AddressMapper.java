@@ -67,7 +67,7 @@ public abstract class AddressMapper {
     @Named("toCountry")
     public Country toCountry(String countryCode) {
         return countryRepository.findByCode(countryCode)
-                .orElseThrow(() -> new PersonException("Unknow country code: [%s]", countryCode));
+                .orElseThrow(() -> new PersonException("Недопустимый код страны: [%s]", countryCode));
     }
 
     public Address update(User user, IndividualUpdateDto dto) {

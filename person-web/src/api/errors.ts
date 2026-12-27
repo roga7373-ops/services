@@ -31,6 +31,12 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 export async function toApiError(response: Response): Promise<ApiError> {
+  if (response.status >= 500) {
+    return new ApiError(
+      `Ошибка ${response.status}: Внутренняя ошибка сервиса. Попробуйте позже.`,
+    );
+  }
+
   const payload = await readResponsePayload(response);
   let serverMessage = '';
   let fieldErrors: FieldErrorResponseDto[] = [];
