@@ -2,6 +2,7 @@ package com.mda.lesson.person_service.mapper;
 
 
 import com.mda.lesson.person.dto.AddressDto;
+import com.mda.lesson.person.dto.IndividualUpdateDto;
 import com.mda.lesson.person.dto.IndividualWriteDto;
 import com.mda.lesson.person_service.entity.Address;
 import com.mda.lesson.person_service.entity.Country;
@@ -60,7 +61,7 @@ public abstract class AddressMapper {
     public abstract Address update(
             @MappingTarget
             Address address,
-            IndividualWriteDto dto
+            IndividualUpdateDto dto
     );
 
     @Named("toCountry")
@@ -69,7 +70,10 @@ public abstract class AddressMapper {
                 .orElseThrow(() -> new PersonException("Unknow country code: [%s]", countryCode));
     }
 
-    public Address update(User user, IndividualWriteDto dto) {
+    public Address update(User user, IndividualUpdateDto dto) {
+        if (dto == null || dto.getAddress() == null) {
+            return user.getAddress();
+        }
         return update(user.getAddress(), dto);
     }
 }

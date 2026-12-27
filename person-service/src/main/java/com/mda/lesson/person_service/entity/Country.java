@@ -7,7 +7,7 @@ import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.envers.Audited;
 import org.hibernate.envers.RelationTargetAuditMode;
 
-import javax.validation.constraints.Size;
+import jakarta.validation.constraints.Size;
 import java.time.Instant;
 
 @Audited(targetAuditMode = RelationTargetAuditMode.NOT_AUDITED)

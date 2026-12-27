@@ -4,18 +4,17 @@ import com.mda.lesson.error_module.rest.GlobalExceptionHandler;
 import com.mda.lesson.person.api.PersonApi;
 import com.mda.lesson.person.dto.IndividualDto;
 import com.mda.lesson.person.dto.IndividualPageDto;
+import com.mda.lesson.person.dto.IndividualUpdateDto;
 import com.mda.lesson.person.dto.IndividualWriteDto;
 import com.mda.lesson.person.dto.IndividualWriteResponseDto;
 import com.mda.lesson.person_service.service.IndividualService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.annotation.Import;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
-import javax.validation.Valid;
-import javax.validation.constraints.Email;
 import java.util.List;
 import java.util.UUID;
 
@@ -41,7 +40,7 @@ public class IndividualRestControllerV1 implements PersonApi {
     }
 
     @Override
-    public ResponseEntity<IndividualPageDto> findAllByEmail(List<@Email String> email) {
+    public ResponseEntity<IndividualPageDto> findAllByEmail(List<String> email) {
         return ResponseEntity.ok(individualService.findByEmails(email));
     }
 
@@ -56,7 +55,7 @@ public class IndividualRestControllerV1 implements PersonApi {
     }
 
     @Override
-    public ResponseEntity<IndividualWriteResponseDto> update(UUID id, @Valid @RequestBody IndividualWriteDto individualWriteDto) {
-        return ResponseEntity.ok(individualService.update(id, individualWriteDto));
+    public ResponseEntity<IndividualWriteResponseDto> update(UUID id, @Valid @RequestBody IndividualUpdateDto individualUpdateDto) {
+        return ResponseEntity.ok(individualService.update(id, individualUpdateDto));
     }
 }

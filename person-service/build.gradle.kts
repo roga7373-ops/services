@@ -5,7 +5,6 @@ val versions = mapOf(
 	"mapstructVersion" to "1.5.5.Final",
 	"springdocOpenapiStarterWebmvcUiVersion" to "2.5.0",
 	"javaxAnnotationApiVersion" to "1.3.2",
-	"javaxValidationApiVersion" to "2.0.0.Final",
 	"comGoogleCodeFindbugs" to "3.0.2",
 	"springCloudStarterOpenfeign" to "4.1.1",
 	"javaxServletApiVersion" to "2.5",
@@ -150,7 +149,6 @@ dependencies {
 	annotationProcessor("org.projectlombok:lombok")
 	annotationProcessor("org.mapstruct:mapstruct-processor:${versions["mapstructVersion"]}")
 	annotationProcessor("org.projectlombok:lombok-mapstruct-binding:0.2.0")
-	implementation("javax.validation:validation-api:${versions["javaxValidationApiVersion"]}")
 	implementation("javax.annotation:javax.annotation-api:${versions["javaxAnnotationApiVersion"]}")
 
 	// TEST

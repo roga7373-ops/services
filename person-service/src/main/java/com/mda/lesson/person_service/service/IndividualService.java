@@ -3,6 +3,7 @@ package com.mda.lesson.person_service.service;
 
 import com.mda.lesson.person.dto.IndividualDto;
 import com.mda.lesson.person.dto.IndividualPageDto;
+import com.mda.lesson.person.dto.IndividualUpdateDto;
 import com.mda.lesson.person.dto.IndividualWriteDto;
 import com.mda.lesson.person.dto.IndividualWriteResponseDto;
 import com.mda.lesson.person_service.exception.PersonException;
@@ -75,10 +76,10 @@ public class IndividualService {
     }
 
     @Transactional
-    public IndividualWriteResponseDto update(UUID id, IndividualWriteDto writeDto) {
+    public IndividualWriteResponseDto update(UUID id, IndividualUpdateDto updateDto) {
         var individual = individualRepository.findById(id)
                 .orElseThrow(() -> new PersonException("Individual not found by id=[%s]", id.toString()));
-        individualMapper.update(individual, writeDto);
+        individualMapper.update(individual, updateDto);
         individualRepository.save(individual);
         return new IndividualWriteResponseDto(individual.getId().toString());
     }
