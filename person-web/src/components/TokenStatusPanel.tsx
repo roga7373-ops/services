@@ -4,8 +4,8 @@ import { describeError } from '../api/errors';
 import {
   forceRefreshToken,
   invalidateToken,
-  isTokenExpired,
   maskToken,
+  needsRefresh,
 } from '../token/tokenManager';
 import { useTokenState } from '../token/useTokenState';
 
@@ -35,7 +35,7 @@ export function TokenStatusPanel() {
 
   const remainingMs = token ? token.expiresAt - now : 0;
   const isExpired = Boolean(token && remainingMs <= 0);
-  const isExpiringSoon = Boolean(token && isTokenExpired(token, now));
+  const isExpiringSoon = Boolean(token && needsRefresh(token, now));
 
   const handleGetToken = async () => {
     try {

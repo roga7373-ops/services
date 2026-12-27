@@ -1,11 +1,14 @@
 import { personApiBaseUrl } from '../config';
 import { getValidToken, invalidateToken } from '../token/tokenManager';
-import { ApiError, toApiError, toNetworkError } from './errors';
+import { fetchOrNetworkError, parseJsonResponse } from './httpJson';
 
 interface RequestOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'DELETE';
   body?: unknown;
 }
+
+const NETWORK_ERROR_PREFIX =
+  'Не удалось подключиться к person-service. Проверьте, что сервис запущен и доступен.';
 
 export async function apiRequest<T>(
   path: string,
@@ -15,9 +18,10 @@ export async function apiRequest<T>(
   const serializedBody =
     options.body !== undefined ? JSON.stringify(options.body) : undefined;
 
-  const send = async (accessToken: string): Promise<Response> => {
-    try {
-      return await fetch(url, {
+  const send = (accessToken: string): Promise<Response> =>
+    fetchOrNetworkError(
+      url,
+      {
         method: options.method ?? 'GET',
         headers: {
           Accept: 'application/json',
@@ -27,14 +31,9 @@ export async function apiRequest<T>(
           Authorization: `Bearer ${accessToken}`,
         },
         body: serializedBody,
-      });
-    } catch (error) {
-      throw toNetworkError(
-        error,
-        'Не удалось подключиться к person-service. Проверьте, что сервис запущен и доступен.',
-      );
-    }
-  };
+      },
+      NETWORK_ERROR_PREFIX,
+    );
 
   let accessToken = await getValidToken();
   let response = await send(accessToken);
@@ -45,22 +44,5 @@ export async function apiRequest<T>(
     response = await send(accessToken);
   }
 
-  if (!response.ok) {
-    throw await toApiError(response);
-  }
-
-  if (response.status === 204) {
-    return undefined as T;
-  }
-
-  const text = await response.text();
-  if (!text) {
-    return undefined as T;
-  }
-
-  try {
-    return JSON.parse(text) as T;
-  } catch {
-    throw new ApiError('Сервер вернул некорректный JSON.');
-  }
+  return parseJsonResponse<T>(response, 'Сервер вернул некорректный JSON.');
 }

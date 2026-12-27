@@ -1,16 +1,14 @@
-import type { ErrorResponseDto, FieldErrorResponseDto } from './types';
+import type { FieldErrorResponseDto } from './types';
 
 export class ApiError extends Error {
-  readonly status?: number;
   readonly fieldErrors: FieldErrorResponseDto[];
 
   constructor(
     message: string,
-    options?: { status?: number; fieldErrors?: FieldErrorResponseDto[] },
+    options?: { fieldErrors?: FieldErrorResponseDto[] },
   ) {
     super(message);
     this.name = 'ApiError';
-    this.status = options?.status;
     this.fieldErrors = options?.fieldErrors ?? [];
   }
 }
@@ -28,7 +26,7 @@ async function readResponsePayload(response: Response): Promise<unknown> {
   }
 }
 
-function isErrorResponseDto(value: unknown): value is ErrorResponseDto {
+function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
 }
 
@@ -37,13 +35,14 @@ export async function toApiError(response: Response): Promise<ApiError> {
   let serverMessage = '';
   let fieldErrors: FieldErrorResponseDto[] = [];
 
-  if (isErrorResponseDto(payload)) {
-    const errorPayload = payload;
-    const message = errorPayload.message?.trim();
-    const error = errorPayload.error?.trim();
+  if (isRecord(payload)) {
+    const message =
+      typeof payload.message === 'string' ? payload.message.trim() : '';
+    const error =
+      typeof payload.error === 'string' ? payload.error.trim() : '';
     serverMessage = message || error || '';
-    if (Array.isArray(errorPayload.fieldErrors)) {
-      fieldErrors = errorPayload.fieldErrors;
+    if (Array.isArray(payload.fieldErrors)) {
+      fieldErrors = payload.fieldErrors as FieldErrorResponseDto[];
     }
   } else if (typeof payload === 'string' && payload.trim()) {
     serverMessage = payload.trim().slice(0, 300);
@@ -52,7 +51,7 @@ export async function toApiError(response: Response): Promise<ApiError> {
   const fallback = response.statusText || 'Ошибка запроса';
   const statusLabel = `Ошибка ${response.status}`;
   const message = `${statusLabel}: ${serverMessage || fallback}`;
-  return new ApiError(message, { status: response.status, fieldErrors });
+  return new ApiError(message, { fieldErrors });
 }
 
 export function toNetworkError(error: unknown, prefix: string): ApiError {

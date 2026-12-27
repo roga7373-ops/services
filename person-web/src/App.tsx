@@ -5,7 +5,7 @@ import { ByIdPanel } from './components/ByIdPanel';
 import { RegistrationPanel } from './components/RegistrationPanel';
 import { SearchPanel } from './components/SearchPanel';
 import { TokenStatusPanel } from './components/TokenStatusPanel';
-import type { SavedIdEntry, SavedIdSource } from './utils/personForm';
+import type { SavedIdEntry, SavedIdSource } from './utils/savedIds';
 
 const { Header, Content } = Layout;
 
@@ -15,7 +15,7 @@ export default function App() {
   const rememberId = useCallback((id: string, source: SavedIdSource) => {
     setSavedIds((previous) =>
       [
-        { id, source, createdAt: Date.now() },
+        { id, source },
         ...previous.filter((entry) => entry.id !== id),
       ].slice(0, 10),
     );

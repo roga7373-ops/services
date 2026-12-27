@@ -13,8 +13,9 @@ import type { TableProps } from 'antd';
 import { describeError } from '../api/errors';
 import { personApi } from '../api/personApi';
 import type { IndividualDto } from '../api/types';
-import { formatAddress } from '../utils/personForm';
+import { formatAddress, formatFullName } from '../utils/personDisplay';
 import { findInvalidEmails, parseEmails } from '../utils/validation';
+import { RequestErrorAlert } from './RequestErrorAlert';
 
 interface SearchFormValues {
   emails: string;
@@ -59,7 +60,7 @@ export function SearchPanel() {
     {
       title: 'ФИО',
       key: 'fullName',
-      render: (_value, person) => `${person.lastName} ${person.firstName}`,
+      render: (_value, person) => formatFullName(person),
     },
     {
       title: 'Email',
@@ -91,16 +92,7 @@ export function SearchPanel() {
 
   return (
     <Space direction="vertical" size="middle" className="full-width">
-      {error && (
-        <Alert
-          type="error"
-          showIcon
-          closable
-          message="Ошибка запроса"
-          description={<span className="pre-line">{error}</span>}
-          onClose={() => setError(null)}
-        />
-      )}
+      <RequestErrorAlert error={error} onClose={() => setError(null)} />
 
       <Form form={form} layout="vertical" onFinish={handleSubmit}>
         <Form.Item

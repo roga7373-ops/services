@@ -16,18 +16,13 @@ import type { DescriptionsProps } from 'antd';
 import { describeError } from '../api/errors';
 import { personApi } from '../api/personApi';
 import type { IndividualDto } from '../api/types';
-import type {
-  PersonFormValues,
-  SavedIdEntry,
-  SavedIdSource,
-} from '../utils/personForm';
-import {
-  buildUpdateDto,
-  formatAddress,
-  personToFormValues,
-} from '../utils/personForm';
+import type { PersonFormValues } from '../utils/personForm';
+import { buildUpdateDto, personToFormValues } from '../utils/personForm';
+import { formatAddress, formatFullName } from '../utils/personDisplay';
+import type { SavedIdEntry, SavedIdSource } from '../utils/savedIds';
 import { isValidUuid } from '../utils/validation';
 import { PersonForm } from './PersonForm';
+import { RequestErrorAlert } from './RequestErrorAlert';
 
 interface ByIdPanelProps {
   savedIds: SavedIdEntry[];
@@ -39,6 +34,29 @@ type DeleteAction = 'soft' | 'hard';
 const sourceLabels: Record<SavedIdSource, string> = {
   registration: 'регистрация',
   update: 'обновление',
+};
+
+const deleteConfig: Record<
+  DeleteAction,
+  {
+    request: (id: string) => Promise<void>;
+    successMessage: string;
+    modalTitle: string;
+    okText: string;
+  }
+> = {
+  soft: {
+    request: (id) => personApi.delete(id),
+    successMessage: 'Запись помечена как удалённая',
+    modalTitle: 'Подтвердите удаление записи',
+    okText: 'Удалить',
+  },
+  hard: {
+    request: (id) => personApi.compensateRegistration(id),
+    successMessage: 'Запись удалена безвозвратно',
+    modalTitle: 'Безвозвратное удаление записи',
+    okText: 'Удалить безвозвратно',
+  },
 };
 
 export function ByIdPanel({ savedIds, onRememberId }: ByIdPanelProps) {
@@ -127,16 +145,8 @@ export function ByIdPanel({ savedIds, onRememberId }: ByIdPanelProps) {
     setConfirmLoading(true);
     setError(null);
     try {
-      if (action === 'soft') {
-        await personApi.delete(idToDelete);
-      } else {
-        await personApi.compensateRegistration(idToDelete);
-      }
-      message.success(
-        action === 'soft'
-          ? 'Запись помечена как удалённая'
-          : 'Запись удалена безвозвратно',
-      );
+      await deleteConfig[action].request(idToDelete);
+      message.success(deleteConfig[action].successMessage);
       setConfirmAction(null);
       setLoaded(null);
       setLoadedId(null);
@@ -155,7 +165,7 @@ export function ByIdPanel({ savedIds, onRememberId }: ByIdPanelProps) {
         {
           key: 'fullName',
           label: 'ФИО',
-          children: `${loaded.lastName} ${loaded.firstName}`,
+          children: formatFullName(loaded),
         },
         { key: 'email', label: 'Email', children: loaded.email },
         {
@@ -192,16 +202,7 @@ export function ByIdPanel({ savedIds, onRememberId }: ByIdPanelProps) {
 
   return (
     <Space direction="vertical" size="middle" className="full-width">
-      {error && (
-        <Alert
-          type="error"
-          showIcon
-          closable
-          message="Ошибка запроса"
-          description={<span className="pre-line">{error}</span>}
-          onClose={() => setError(null)}
-        />
-      )}
+      <RequestErrorAlert error={error} onClose={() => setError(null)} />
 
       <Typography.Paragraph type="secondary" style={{ marginBottom: 0 }}>
         Введите UUID персоны, чтобы загрузить, изменить или удалить запись.
@@ -275,8 +276,8 @@ export function ByIdPanel({ savedIds, onRememberId }: ByIdPanelProps) {
           <Card size="small" title="Удаление">
             <Space direction="vertical" size="small" className="full-width">
               <Typography.Text type="secondary">
-                Мягкое удаление помечает запись как удалённую. Compensating
-                hard delete удаляет запись безвозвратно.
+                Мягкое удаление помечает запись как удалённую. Безвозвратное
+                удаление (compensate-registration) удаляет запись навсегда.
               </Typography.Text>
               <Space wrap>
                 <Button danger onClick={() => setConfirmAction('soft')}>
@@ -298,13 +299,9 @@ export function ByIdPanel({ savedIds, onRememberId }: ByIdPanelProps) {
       <Modal
         open={confirmAction !== null}
         title={
-          confirmAction === 'hard'
-            ? 'Безвозвратное удаление записи'
-            : 'Подтвердите удаление записи'
+          confirmAction ? deleteConfig[confirmAction].modalTitle : undefined
         }
-        okText={
-          confirmAction === 'hard' ? 'Удалить безвозвратно' : 'Удалить'
-        }
+        okText={confirmAction ? deleteConfig[confirmAction].okText : undefined}
         cancelText="Отмена"
         okButtonProps={{ danger: true }}
         confirmLoading={confirmLoading}

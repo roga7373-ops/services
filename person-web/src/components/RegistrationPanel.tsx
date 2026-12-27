@@ -2,12 +2,11 @@ import { useState } from 'react';
 import { Alert, App, Form, Space, Typography } from 'antd';
 import { describeError } from '../api/errors';
 import { personApi } from '../api/personApi';
-import type {
-  PersonFormValues,
-  SavedIdSource,
-} from '../utils/personForm';
+import type { PersonFormValues } from '../utils/personForm';
 import { buildCreateDto } from '../utils/personForm';
+import type { SavedIdSource } from '../utils/savedIds';
 import { PersonForm } from './PersonForm';
+import { RequestErrorAlert } from './RequestErrorAlert';
 
 interface RegistrationPanelProps {
   onRememberId: (id: string, source: SavedIdSource) => void;
@@ -39,16 +38,7 @@ export function RegistrationPanel({ onRememberId }: RegistrationPanelProps) {
 
   return (
     <Space direction="vertical" size="middle" className="full-width">
-      {error && (
-        <Alert
-          type="error"
-          showIcon
-          closable
-          message="Ошибка запроса"
-          description={<span className="pre-line">{error}</span>}
-          onClose={() => setError(null)}
-        />
-      )}
+      <RequestErrorAlert error={error} onClose={() => setError(null)} />
 
       {createdId && (
         <Alert

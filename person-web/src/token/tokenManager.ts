@@ -1,5 +1,6 @@
 import { tokenConfig } from '../config';
-import { ApiError, describeError, toApiError, toNetworkError } from '../api/errors';
+import { ApiError, describeError } from '../api/errors';
+import { fetchOrNetworkError, parseJsonResponse } from '../api/httpJson';
 
 export interface StoredToken {
   accessToken: string;
@@ -95,16 +96,22 @@ export function getTokenStateSnapshot(): TokenState {
   return state;
 }
 
-export function isTokenExpired(token: StoredToken, now = Date.now()): boolean {
+export function needsRefresh(token: StoredToken, now = Date.now()): boolean {
   const lifespanMs = token.expiresIn * 1000;
   const marginMs = Math.min(60_000, lifespanMs / 2);
   return token.expiresAt - now <= marginMs;
 }
 
+function clearTokenState(): void {
+  currentToken = null;
+  clearPersistedToken();
+  updateState({ token: null, error: null });
+}
+
 async function requestToken(): Promise<StoredToken> {
-  let response: Response;
-  try {
-    response = await fetch(tokenConfig.tokenUrl, {
+  const response = await fetchOrNetworkError(
+    tokenConfig.tokenUrl,
+    {
       method: 'POST',
       headers: {
         Accept: 'application/json',
@@ -114,24 +121,14 @@ async function requestToken(): Promise<StoredToken> {
         clientId: tokenConfig.clientId,
         secret: tokenConfig.secret,
       }),
-    });
-  } catch (error) {
-    throw toNetworkError(
-      error,
-      'Не удалось получить технический токен: token-сервис недоступен.',
-    );
-  }
+    },
+    'Не удалось получить технический токен: token-сервис недоступен.',
+  );
 
-  if (!response.ok) {
-    throw await toApiError(response);
-  }
-
-  let payload: unknown;
-  try {
-    payload = await response.json();
-  } catch {
-    throw new ApiError('Token-сервис вернул некорректный JSON.');
-  }
+  const payload = await parseJsonResponse<unknown>(
+    response,
+    'Token-сервис вернул некорректный JSON.',
+  );
 
   if (typeof payload !== 'object' || payload === null) {
     throw new ApiError('Token-сервис вернул некорректный ответ.');
@@ -192,14 +189,12 @@ function loadFreshToken(): Promise<StoredToken> {
 }
 
 export async function getValidToken(): Promise<string> {
-  if (currentToken && !isTokenExpired(currentToken)) {
+  if (currentToken && !needsRefresh(currentToken)) {
     return currentToken.accessToken;
   }
 
   if (currentToken) {
-    currentToken = null;
-    clearPersistedToken();
-    updateState({ token: null });
+    clearTokenState();
   }
 
   const token = await loadFreshToken();
@@ -211,9 +206,7 @@ export async function forceRefreshToken(): Promise<StoredToken> {
     return inflight;
   }
 
-  currentToken = null;
-  clearPersistedToken();
-  updateState({ token: null, error: null });
+  clearTokenState();
   return loadFreshToken();
 }
 
@@ -226,9 +219,7 @@ export function invalidateToken(expectedAccessToken?: string): void {
     return;
   }
 
-  currentToken = null;
-  clearPersistedToken();
-  updateState({ token: null, error: null });
+  clearTokenState();
 }
 
 export function maskToken(accessToken: string): string {
